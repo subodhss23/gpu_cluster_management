@@ -1,0 +1,26 @@
+import { chromium } from "playwright";
+const BASE="http://localhost:3025";
+const b=await chromium.launch();
+const c=await b.newContext({viewport:{width:1440,height:900}});
+await c.addInitScript(()=>{try{localStorage.setItem("goodput.tour.v1","done");}catch{}});
+const p=await c.newPage();
+const errors=[]; p.on("console",m=>m.type()==="error"&&errors.push(m.text()));
+await p.goto(BASE,{waitUntil:"networkidle"});
+await p.getByRole("button",{name:/Enter the demo fleet/i}).first().click();
+await p.waitForURL("**/control");
+await p.waitForTimeout(900);
+// hover the fleet pulse
+const pulse = p.locator(".panel").filter({hasText:"Fleet pulse"}).first();
+const box = await pulse.boundingBox();
+if (box) await p.mouse.move(box.x + box.width * 0.55, box.y + 160);
+await p.waitForTimeout(300);
+console.log("chart tip count", await p.locator(".chart-tip").count());
+await p.screenshot({path:"/tmp/audit-hover-control.png"});
+await p.goto(`${BASE}/jobs`,{waitUntil:"networkidle"});
+await p.waitForTimeout(500);
+await p.screenshot({path:"/tmp/audit-jobs2.png"});
+await p.goto(`${BASE}/power`,{waitUntil:"networkidle"});
+await p.waitForTimeout(700);
+await p.screenshot({path:"/tmp/audit-power2.png"});
+await b.close();
+console.log("errors",errors.length, errors.slice(0,3));

@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>GOODPUT — Technical & Product Overview</title>
+<meta name="description" content="A fleet-operations simulator for AI infrastructure. Architecture, data, business, and security in one page." />
+<style>
+  :root{
+    --ink:#0a0c0d; --surface:#111517; --raised:#171c1f; --line:#242c2f; --line2:#334044;
+    --text:#e9eeeb; --muted:#93a19c; --faint:#5b6a65; --sodium:#ffb547; --sodium-ink:#1a1206;
+    --cool:#5cc8c2; --ok:#45d08a; --crit:#ff5d5d; --info:#7fa8ff; --violet:#b69cff;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    --sans:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--ink);color:var(--text);font-family:var(--sans);font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:inherit;text-decoration:none}
+  .mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+  header{border-bottom:1px solid var(--line);position:sticky;top:0;background:rgba(10,12,13,.92);backdrop-filter:blur(8px);z-index:10}
+  .nav{display:flex;align-items:center;gap:20px;height:58px}
+  .brand{display:flex;align-items:center;gap:9px;font-weight:650;letter-spacing:-.03em}
+  .mark{width:22px;height:22px}
+  .nav .tag{font-family:var(--mono);font-size:9px;letter-spacing:.16em;color:var(--faint)}
+  .nav nav{margin-left:auto;display:flex;gap:18px;font-size:12px;color:var(--muted)}
+  .nav nav a:hover{color:var(--text)}
+  .hero{padding:70px 0 44px;border-bottom:1px solid var(--line)}
+  .eyebrow{font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--sodium)}
+  h1{font-size:clamp(36px,6vw,64px);line-height:1.02;letter-spacing:-.04em;font-weight:650;margin:14px 0 0;max-width:760px}
+  h1 em{font-style:normal;color:var(--sodium)}
+  .sub{font-size:17px;color:var(--muted);max-width:640px;margin:18px 0 0}
+  .hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:40px;align-items:start}
+  .shot{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface)}
+  .shot img{display:block;width:100%;height:auto}
+  .shot figcaption{padding:9px 12px;border-top:1px solid var(--line);font-family:var(--mono);font-size:9px;color:var(--faint);letter-spacing:.08em}
+  .strip{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-top:34px}
+  .strip div{background:var(--surface);padding:14px 16px}
+  .strip b{display:block;font-family:var(--mono);font-size:20px;font-weight:500;letter-spacing:-.02em}
+  .strip span{display:block;margin-top:4px;font-family:var(--mono);font-size:9px;letter-spacing:.1em;color:var(--faint)}
+  section{padding:58px 0;border-bottom:1px solid var(--line)}
+  .kicker{font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--faint);text-transform:uppercase}
+  h2{font-size:30px;line-height:1.15;letter-spacing:-.03em;margin:8px 0 0;font-weight:650}
+  h3{font-size:15px;margin:0;font-weight:650}
+  .lead{color:var(--muted);max-width:720px;margin:10px 0 0}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:26px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:26px}
+  .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:26px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:18px}
+  .card p{color:var(--muted);font-size:13px;margin:8px 0 0}
+  .card .num{font-family:var(--mono);font-size:10px;color:var(--sodium)}
+  .list{margin:12px 0 0;padding:0;list-style:none}
+  .list li{position:relative;padding-left:16px;color:var(--muted);font-size:13px;margin:6px 0}
+  .list li:before{content:"";position:absolute;left:0;top:9px;width:5px;height:5px;background:var(--sodium);border-radius:1px}
+  code,pre{font-family:var(--mono)}
+  pre{background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:16px;overflow:auto;font-size:11.5px;line-height:1.7;color:var(--muted)}
+  .kbd{display:inline-block;border:1px solid var(--line2);border-bottom-width:2px;border-radius:3px;background:var(--raised);padding:1px 5px;font-family:var(--mono);font-size:10px;color:var(--muted)}
+  table{width:100%;border-collapse:collapse;margin-top:18px;font-size:12.5px}
+  th{text-align:left;font-family:var(--mono);font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);padding:9px 10px;border-bottom:1px solid var(--line);font-weight:500}
+  td{padding:9px 10px;border-bottom:1px solid rgba(36,44,47,.7);color:var(--muted);vertical-align:top}
+  td:first-child{color:var(--text)}
+  .pill{display:inline-block;font-family:var(--mono);font-size:9px;letter-spacing:.08em;text-transform:uppercase;border:1px solid var(--line2);border-radius:2px;padding:2px 6px;color:var(--muted)}
+  .pill.ok{color:var(--ok);border-color:rgba(69,208,138,.35);background:rgba(69,208,138,.06)}
+  .pill.warn{color:var(--sodium);border-color:rgba(255,181,71,.35);background:rgba(255,181,71,.06)}
+  .flow{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:24px}
+  .flow div{border:1px solid var(--line);background:var(--surface);border-radius:5px;padding:10px 8px;text-align:center;font-family:var(--mono);font-size:9px;color:var(--muted);letter-spacing:.04em}
+  .flow div b{display:block;color:var(--sodium);font-size:10px;margin-bottom:3px}
+  .layers{margin-top:24px;display:grid;gap:8px}
+  .layer{border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:12px 14px;display:flex;gap:14px;align-items:baseline}
+  .layer b{font-family:var(--mono);font-size:9px;letter-spacing:.12em;color:var(--faint);min-width:88px}
+  .layer span{font-size:12.5px;color:var(--muted)}
+  .quote{border-left:2px solid var(--sodium);padding:4px 0 4px 16px;color:var(--text);font-size:16px;line-height:1.5;letter-spacing:-.01em;max-width:760px}
+  .foot{padding:34px 0 48px;color:var(--faint);font-family:var(--mono);font-size:10px;display:flex;gap:18px;flex-wrap:wrap}
+  .foot a{color:var(--muted)} .foot a:hover{color:var(--text)}
+  .muted{color:var(--muted)} .faint{color:var(--faint)} .sodium{color:var(--sodium)} .ok{color:var(--ok)} .crit{color:var(--crit)}
+  .mono-sm{font-family:var(--mono);font-size:11px}
+  @media(max-width:900px){.hero-grid,.grid2,.grid3,.grid4{grid-template-columns:1fr}.strip{grid-template-columns:1fr 1fr}.flow{grid-template-columns:repeat(3,1fr)}.nav nav{display:none}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap nav">
+    <a href="#top" class="brand">
+      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="6" fill="#111517"/><rect x="7" y="19" width="4" height="7" fill="#ffb547"/><rect x="14" y="13" width="4" height="13" fill="#ffb547"/><rect x="21" y="8" width="4" height="18" fill="#ffb547"/><rect x="6" y="16" width="20" height="1" fill="#0a0c0d"/></svg>
+      GOODPUT
+    </a>
+    <span class="tag">FLEET OPERATIONS SIMULATOR</span>
+    <nav>
+      <a href="#what">What</a><a href="#how">How</a><a href="#under">Under the hood</a><a href="#data">Data</a><a href="#money">Money</a><a href="#security">Security</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <div class="wrap">
+      <div class="hero-grid">
+        <div>
+          <div class="eyebrow">AI INFRASTRUCTURE · 2,240 GPUS · 3 SITES</div>
+          <h1>Somebody has to keep the <em>GPUs</em> honest.</h1>
+          <p class="sub">GOODPUT is a fleet-operations simulator. You inherit Meridian AI's compute team: a live console, a queue that never empties, real failure modes, and a pager that doesn't care that you're new.</p>
+          <div class="strip">
+            <div><b>2,240</b><span>GPUS</span></div>
+            <div><b>280</b><span>NODES</span></div>
+            <div><b>12</b><span>LIVE · 40 PLANNED</span></div>
+            <div><b>5</b><span>FREE SHIFTS</span></div>
+          </div>
+        </div>
+        <figure class="shot">
+          <img src="docs/screenshot.png" alt="GOODPUT Mission Control showing a live GPU fleet" />
+          <figcaption>LIVE · SEEDED SIMULATION · NOT A SCREENSHOT OF FAKE DATA</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section id="what">
+    <div class="wrap">
+      <div class="kicker">01 · What it is</div>
+      <h2>A place to work, not a course to watch.</h2>
+      <p class="lead">Courses teach vocabulary. GOODPUT teaches judgment. Every lesson is a seeded shift inside the same console an internal infra team would build: live telemetry, a real scheduler model, and consequences you have to live with.</p>
+      <div class="grid3">
+        <article class="card"><div class="num">01</div><h3>Read the fleet</h3><p>DCGM telemetry, thermal envelopes, ECC, NVLink, PCIe replay, fabric BER. Learn what a real signal looks like before it becomes an incident.</p></article>
+        <article class="card"><div class="num">02</div><h3>Run the queue</h3><p>Gang scheduling, fairshare, backfill, preemption. Compute a wait estimate, defend it, and free capacity without starting a fire.</p></article>
+        <article class="card"><div class="num">03</div><h3>Survive the incident</h3><p>Blast radius, comms, runbooks, postmortems. Write a handoff another engineer can act on at 7 a.m.</p></article>
+      </div>
+      <div class="grid2">
+        <div>
+          <h3 style="margin-top:26px">Who it's for</h3>
+          <ul class="list">
+            <li>Backend/platform/SRE engineers moving into AI infrastructure.</li>
+            <li>AI infra team leads onboarding juniors without burning production capacity.</li>
+            <li>Career switchers who need a real artifact, not another certificate mill.</li>
+            <li>Platform engineers who inherited GPUs and don't want to hand-wave the layer.</li>
+          </ul>
+        </div>
+        <div>
+          <h3 style="margin-top:26px">Operator surfaces</h3>
+          <ul class="list">
+            <li>Universal search: nodes, jobs, incidents, runbooks, shifts, with deep links.</li>
+            <li>Risk radar: explainable node risk score, reasons, action, Fleet at-risk filter.</li>
+            <li>Shift brief: generated handoff with copy-to-Slack.</li>
+          </ul>
+          <h3 style="margin-top:26px">What it is not</h3>
+          <ul class="list">
+            <li>Not a Kubernetes course, a cloud cert, or a model-training playground.</li>
+            <li>Not a video library with a quiz bolted on.</li>
+            <li>Not a fake dashboard with decorative numbers.</li>
+            <li>Not a claim that 100 hours makes you a Staff SRE. It makes you dangerous in the right way.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="how">
+    <div class="wrap">
+      <div class="kicker">02 · How it works</div>
+      <h2>Thirteen tabs. One operating loop.</h2>
+      <p class="lead">The console is the curriculum. Every screen is tied to live simulation state, so a number moving on Mission Control is the same number you act on in Fleet.</p>
+      <div class="grid4">
+        <div class="card"><div class="pill warn">OPERATE</div><h3 style="margin-top:10px">Mission Control</h3><p>Health, capacity, queue, power, incidents, freeing-soon, live feed.</p></div>
+        <div class="card"><div class="pill warn">OPERATE</div><h3 style="margin-top:10px">Fleet</h3><p>280 nodes, 8 GPU LEDs each, drawer with sensors, events, history, actions.</p></div>
+        <div class="card"><div class="pill warn">OPERATE</div><h3 style="margin-top:10px">Jobs & Queues</h3><p>Partitions, reason codes, fairshare, gang map, preempt/requeue.</p></div>
+        <div class="card"><div class="pill warn">OPERATE</div><h3 style="margin-top:10px">Capacity</h3><p>Forecast, headroom, fragmentation, quota burn, what-if planner.</p></div>
+        <div class="card"><div class="pill warn">OPERATE</div><h3 style="margin-top:10px">Incidents</h3><p>Board + room: timeline, blast radius, signals, comms, postmortem.</p></div>
+        <div class="card"><div class="pill warn">OPERATE</div><h3 style="margin-top:10px">Fabric</h3><p>Spine/leaf/rail topology, link counters, rail heatmap, NCCL.</p></div>
+        <div class="card"><div class="pill warn">OPERATE</div><h3 style="margin-top:10px">Power & Cooling</h3><p>Site MW, thermals, liquid loops, energy, carbon, power caps.</p></div>
+        <div class="card"><div class="pill warn">OPERATE</div><h3 style="margin-top:10px">Telemetry</h3><p>18 DCGM-style metrics, query builder, stats, saved views.</p></div>
+        <div class="card"><div class="pill ok">LEARN</div><h3 style="margin-top:10px">Academy</h3><p>Shifts, tiers, progress, 100-hour certificate path.</p></div>
+        <div class="card"><div class="pill ok">LEARN</div><h3 style="margin-top:10px">Runbooks</h3><p>18 procedures: symptoms, confirm, blast radius, steps, rollback.</p></div>
+        <div class="card"><div class="pill ok">LEARN</div><h3 style="margin-top:10px">Shift Log</h3><p>Scores, handoffs, the artifact you show a hiring manager.</p></div>
+        <div class="card"><div class="pill">ORG</div><h3 style="margin-top:10px">Teams & Settings</h3><p>Quotas, chargeback, operator profile, simulation controls.</p></div>
+      </div>
+
+      <h3 style="margin-top:38px">Inside a shift</h3>
+      <div class="flow">
+        <div><b>BRIEF</b> ticket, not lecture</div>
+        <div><b>SEED</b> fleet resets</div>
+        <div><b>SIGNAL</b> scripted + modeled</div>
+        <div><b>DECIDE</b> inspect, act</div>
+        <div><b>SCORE</b> objectives, time, blast</div>
+        <div><b>HANDOFF</b> markdown artifact</div>
+      </div>
+      <p class="lead" style="margin-top:18px">Shifts are deterministic: same seed + same actions = same result. Objectives are predicates over state, not quizzes. Hints come from a fictional staff engineer and cost points.</p>
+    </div>
+  </section>
+
+  <section id="under">
+    <div class="wrap">
+      <div class="kicker">03 · Under the hood</div>
+      <h2>The simulation is the product.</h2>
+      <p class="lead">A pure TypeScript engine runs in the browser at one tick per second. It owns the fleet; React only renders it. The server owns identity, entitlement, billing, and health.</p>
+      <div class="layers">
+        <div class="layer"><b>CLIENT</b><span>React 19 / Next 16 App Router · shell · 13 routes · SVG charts</span></div>
+        <div class="layer"><b>ENGINE</b><span>seeded RNG · world state · scheduler · thermal/power · faults · metrics ring buffers</span></div>
+        <div class="layer"><b>CONTENT</b><span>12 shifts · 18 runbooks · 18 metrics · XID catalog · world seed</span></div>
+        <div class="layer"><b>SERVER</b><span>session cookies · entitlement · Stripe checkout/webhook/sync · PostHog · health</span></div>
+        <div class="layer"><b>DATA</b><span>localStorage progress (v1) · Postgres schema + migrations ready</span></div>
+      </div>
+      <pre>tick = advance clock → script → ambient → jobs → scheduler
+     → links → metrics (thermal/power) → faults → alerts
+     → KPIs → history → objectives → render</pre>
+      <div class="grid3">
+        <div class="card"><h3>Determinism</h3><p>mulberry32, named streams, no wall clock. 600 ticks at ~1.1 ms average / ~1.3 ms p95.</p></div>
+        <div class="card"><h3>Scheduler</h3><p>Priority + fairshare deficit + age; gang allocation; preemption after 2h; requeue keeps job id.</p></div>
+        <div class="card"><h3>Failures</h3><p>XID 79/48/74/63, ECC, PCIe replay, IB flap, thermal, PSU. Correlated, deduped, teachable.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="data">
+    <div class="wrap">
+      <div class="kicker">04 · Data</div>
+      <h2>Static world, runtime fleet, durable outcomes.</h2>
+      <p class="lead">The fleet is generated from a typed seed. The simulation state lives in memory and never leaves the browser. Only accounts, entitlement, progress, and handoffs are durable.</p>
+      <table>
+        <thead><tr><th>Layer</th><th>Entities</th><th>Storage</th></tr></thead>
+        <tbody>
+          <tr><td>World seed</td><td>Sites, clusters, racks, 280 nodes, 2,240 GPUs, 7 teams, quotas, firmware</td><td>TypeScript modules, versioned in git</td></tr>
+          <tr><td>Runtime</td><td>Jobs, allocations, alerts, incidents, links, event feed, metrics, action log</td><td>Browser memory + localStorage snapshot</td></tr>
+          <tr><td>Accounts</td><td>Users, orgs, memberships, entitlements, billing events</td><td>Postgres (schema ready)</td></tr>
+          <tr><td>Learning</td><td>Shift progress, runs, action log, certifications, runbook views</td><td>localStorage (v1) → Postgres (next)</td></tr>
+        </tbody>
+      </table>
+      <h3 style="margin-top:28px">Postgres tables (target)</h3>
+      <p class="mono-sm muted">users · orgs · memberships · entitlements · billing_events · shift_progress · shift_runs · action_log · certifications · runbook_views · schema_migrations</p>
+      <p class="faint" style="font-size:12px">One database per app on the shared server. Migrations forward-only. Telemetry is never persisted.</p>
+    </div>
+  </section>
+
+  <section id="money">
+    <div class="wrap">
+      <div class="kicker">05 · Business</div>
+      <h2>Free demo. Pro practice. Team onboarding.</h2>
+      <div class="grid3">
+        <div class="card"><div class="pill">FREE</div><h3 style="margin-top:10px">$0</h3><p>Demo fleet, 5 shifts, 6 runbooks, one handoff. No email required.</p></div>
+        <div class="card"><div class="pill warn">PRO</div><h3 style="margin-top:10px">$29/mo · $290/yr</h3><p>12 shifts live + 28 shipping, incident sims, capacity/telemetry/fabric/power depth, certifications (shipping), unlimited handoffs.</p></div>
+        <div class="card"><div class="pill">TEAM</div><h3 style="margin-top:10px">$79/seat/mo</h3><p>Min 5 seats. Assigned paths, cohort progress, reporting. Enterprise adds SSO and custom fleets.</p></div>
+      </div>
+      <div class="grid2">
+        <div>
+          <h3 style="margin-top:26px">Who pays, and why</h3>
+          <ul class="list">
+            <li><b>Individual:</b> interview prep and a credible move into AI infra. $29 is cheaper than one hour of a senior engineer's time.</li>
+            <li><b>Team lead:</b> onboarding without production risk. The cost of one bad junior drain is larger than a seat.</li>
+            <li><b>Enterprise:</b> custom fleet, SSO, private cohorts, and a training record for audits.</li>
+          </ul>
+        </div>
+        <div>
+          <h3 style="margin-top:26px">How it grows</h3>
+          <ul class="list">
+            <li>SEO on real questions: XID 79, DCGM metrics, fairshare, rail-optimized fabric.</li>
+            <li>Community proof: shift teardowns in SRE/MLOps/GPU communities.</li>
+            <li>Product-led: free demo, shareable handoff, certificate verification.</li>
+            <li>Team expansion: pilot → seats → enterprise. Land with a champion, not a deck.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="security">
+    <div class="wrap">
+      <div class="kicker">06 · Security</div>
+      <h2>Server owns money and access. Browser owns the fiction.</h2>
+      <div class="grid3">
+        <div class="card"><h3>Access</h3><p>Signed httpOnly session cookie; server-side entitlement; locked shift payloads never serialized.</p></div>
+        <div class="card"><h3>Billing</h3><p>Stripe Checkout server-side; webhook signature verification; raw body; idempotent event table designed.</p></div>
+        <div class="card"><h3>Deploy</h3><p>Non-root container behind TLS reverse proxy; localhost-bound; secrets only in env; healthcheck.</p></div>
+      </div>
+      <p class="lead" style="margin-top:18px">Known gaps are documented, not hidden: DB entitlement is next, rate limiting and CSP are pre-launch work, and the plan cookie is a v1 bridge. Read <a href="security.md" style="color:var(--sodium)">security.md</a> for the threat model and OWASP mapping.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <div class="kicker">07 · Run it</div>
+      <h2>Clone, install, take a shift.</h2>
+      <pre>npm install
+npm run dev
+# http://localhost:3025 · click "Enter the demo fleet"</pre>
+      <div class="grid2">
+        <div>
+          <h3 style="margin-top:22px">Verified</h3>
+          <ul class="list">
+            <li>Production build, strict types, 9/9 engine tests.</li>
+            <li>Data validation: 2,240 GPUs, 280 nodes, 12 shifts, 18 runbooks.</li>
+            <li>Playwright: demo, drain, Badge In 100/100, XID 79 95/100, paywall, mobile, focus traps, theme, search/risk/brief.</li>
+            <li>Tick p95 ~1.3 ms over 600 ticks. Light + dark themes.</li>
+          </ul>
+        </div>
+        <div>
+          <h3 style="margin-top:22px">Not yet</h3>
+          <ul class="list">
+            <li>28 remaining shifts, certifications, team analytics.</li>
+            <li>Postgres progress sync, live Google/Stripe verification.</li>
+            <li>Podman deploy verification (VM unavailable here).</li>
+            <li>Full axe audit and CSP.</li>
+          </ul>
+        </div>
+      </div>
+      <p class="quote" style="margin-top:30px">"Capacity is a promise. Somebody has to keep it."</p>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap foot">
+  <span>GOODPUT · MERIDIAN COMPUTE OPS</span>
+  <span>Simulation only. No real infrastructure.</span>
+  <a href="README.md">README</a>
+  <a href="security.md">Security</a>
+  <a href="technical_architect.md">Architecture</a>
+</footer>
+</body>
+</html>

@@ -1,0 +1,15 @@
+import { chromium } from "playwright";
+const BASE="http://localhost:3025";
+const browser=await chromium.launch();
+const ctx=await browser.newContext({viewport:{width:1440,height:900}, deviceScaleFactor: 1});
+await ctx.addInitScript(()=>{try{localStorage.setItem("goodput.tour.v1","done")}catch{}});
+const p=await ctx.newPage();
+await p.goto(BASE,{waitUntil:"networkidle"});
+await p.getByRole("button",{name:/Enter the demo fleet/i}).first().click();
+await p.waitForURL("**/control",{timeout:20000});
+await p.waitForTimeout(2500);
+await p.screenshot({path:"docs/screenshot.png"});
+await p.goto(`${BASE}/fleet`,{waitUntil:"networkidle"});
+await p.waitForTimeout(1200);
+await p.screenshot({path:"docs/fleet.png"});
+await browser.close();

@@ -1,0 +1,23 @@
+import { chromium } from "playwright";
+const BASE="http://localhost:3025";
+const b=await chromium.launch();
+const c=await b.newContext({viewport:{width:1440,height:900}});
+await c.addInitScript(()=>{try{localStorage.setItem("goodput.tour.v1","done");}catch{}});
+const p=await c.newPage();
+const errors=[]; p.on("console",m=>m.type()==="error"&&errors.push(m.text()));
+await p.goto(BASE,{waitUntil:"networkidle"});
+await p.getByRole("button",{name:/Enter the demo fleet/i}).first().click();
+await p.waitForURL("**/control");
+await p.waitForTimeout(700);
+const before=await p.evaluate(()=>document.documentElement.dataset.theme ?? "dark");
+await p.getByRole("button",{name:"Switch to light mode"}).click();
+await p.waitForTimeout(300);
+const after=await p.evaluate(()=>document.documentElement.dataset.theme);
+const stored=await p.evaluate(()=>localStorage.getItem("goodput.theme"));
+await p.reload({waitUntil:"networkidle"});
+await p.waitForTimeout(500);
+const reloaded=await p.evaluate(()=>document.documentElement.dataset.theme);
+console.log({before,after,stored,reloaded});
+await p.screenshot({path:"/tmp/gp-theme-light.png"});
+await b.close();
+if(before!=="dark"||after!=="light"||stored!=="light"||reloaded!=="light"||errors.length){console.log(errors);process.exit(1);}

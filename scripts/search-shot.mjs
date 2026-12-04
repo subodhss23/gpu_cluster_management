@@ -1,0 +1,15 @@
+import { chromium } from "playwright";
+const b=await chromium.launch();
+const c=await b.newContext({viewport:{width:1440,height:900}});
+await c.addInitScript(()=>{try{localStorage.setItem("goodput.tour.v1","done");}catch{}});
+const p=await c.newPage();
+await p.goto("http://localhost:3025/",{waitUntil:"networkidle"});
+await p.getByRole("button",{name:/Enter the demo fleet/i}).first().click();
+await p.waitForURL("**/control");
+await p.waitForTimeout(800);
+await p.keyboard.press("Control+k");
+await p.waitForTimeout(300);
+await p.locator(".palette input").fill("n041");
+await p.waitForTimeout(400);
+await p.screenshot({path:"/tmp/feature-search-palette.png"});
+await b.close();
